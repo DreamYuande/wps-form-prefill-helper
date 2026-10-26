@@ -1,0 +1,4 @@
+* text=auto
+*.user.js text eol=lf linguist-language=JavaScript linguist-detectable -linguist-generated -linguist-vendored
+*.md text eol=lf
+LICENSE text eol=lf
