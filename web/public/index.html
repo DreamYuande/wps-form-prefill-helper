@@ -69,23 +69,32 @@
         </div>
         <div class="session-body">
           <label class="field">
-            <span>WPS 登录 Cookie</span>
-            <textarea id="cookieInput" rows="3" spellcheck="false" placeholder="粘贴形如 wps_sid=...; csrf=...; 的 Cookie 值"></textarea>
+            <span>WPS 登录会话（Cookie 或整段 cURL）</span>
+            <textarea id="cookieInput" rows="4" spellcheck="false" placeholder="粘贴 Cookie 值，或直接粘贴“Copy as cURL”整段命令，会自动提取 Cookie"></textarea>
           </label>
           <p class="hint" id="sessionPreview"></p>
           <div class="row">
             <button class="btn btn-primary" id="saveSessionBtn" type="button">保存会话</button>
             <button class="btn btn-ghost" id="clearSessionBtn" type="button">清除会话</button>
           </div>
-          <details class="details">
-            <summary>如何获取 Cookie</summary>
+          <details class="details" open>
+            <summary>怎么最快拿到 Cookie（两种方法）</summary>
+            <p class="details-title">方法一：复制为 cURL（推荐，最省事）</p>
             <ol>
               <li>在 Chrome / Edge 打开你的 WPS 表单填写页，确认已经登录。</li>
-              <li>按 F12 打开开发者工具，切到「网络 / Network」，刷新页面。</li>
-              <li>点任意发往 <code>f-api.wps.cn</code> 的请求，在「请求标头 / Request Headers」找到 <code>Cookie</code>，复制整行的值。</li>
-              <li>粘贴到上方输入框并保存。若表单在 <code>f.kdocs.cn</code>，请复制该域名的 Cookie。</li>
+              <li>按 F12 打开开发者工具，切到「网络 / Network」，然后刷新页面。</li>
+              <li>在请求列表中右键任意一条发往 <code>f-api.wps.cn</code>（或 <code>f-api.kdocs.cn</code>）的请求。</li>
+              <li>选择「复制 / Copy」→「以 cURL 格式复制 / Copy as cURL (bash)」。</li>
+              <li>回到本页，把整段内容原样粘贴到上方输入框，点“保存会话”。不需要自己找 Cookie 那一行。</li>
             </ol>
-            <p class="hint">提示：后端 IP 与你本地不同，WPS 可能触发风控；若读取表单报 401/403，请重新登录后再复制。</p>
+            <p class="details-title">方法二：控制台一行脚本（备用）</p>
+            <p class="hint">在开发者工具的「控制台 / Console」里执行下面这行，会直接复制 Cookie；然后粘贴到上方。</p>
+            <div class="snippet">
+              <code id="cookieSnippet">copy(document.cookie)</code>
+              <button class="btn btn-ghost btn-sm" id="copySnippetBtn" type="button">复制脚本</button>
+            </div>
+            <p class="hint">注意：如果 WPS 的登录 Cookie 标记为 HttpOnly，脚本会拿不到它（通常表现为保存后解析表单提示登录失效）。这时请改用方法一，cURL 一定包含完整 Cookie。</p>
+            <p class="hint">提示：后端 IP 与你本地不同，WPS 可能触发风控；若读取表单报 401/403，请在原页重新登录后重新获取。</p>
           </details>
         </div>
       </section>

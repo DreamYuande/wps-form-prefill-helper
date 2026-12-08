@@ -290,18 +290,75 @@ function parseFormUrl(input) {
   };
 }
 
-function normalizeCookie(raw) {
-  let text = String(raw || '').trim();
-  if (!text) throw new AppError(400, '请先粘贴 WPS 登录 Cookie');
-  const lines = text.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-  const headerLine = lines.find((line) => /^cookie\s*:/i.test(line));
-  if (headerLine) text = headerLine.replace(/^cookie\s*:\s*/i, '');
-  else text = lines.join('; ');
-  if (text.length > 8000) throw new AppError(400, 'Cookie 过长，请确认只粘贴请求头里的 Cookie 值');
-  if (!/^[^;=\s]+=[^;]*/.test(text)) {
-    throw new AppError(400, 'Cookie 格式不正确，应形如 name=value; name2=value2');
+function unquote(value) {
+  return String(value || '').replace(/\\(["'])/g, '$1');
+}
+
+/**
+ * 支持三种粘贴内容：
+ * 1. 纯 Cookie 值（name=value; ...）
+ * 2. Chrome/Edge 的 “复制 → 以 cURL 格式复制” 整段命令
+ * 3. fetch/对象字面量或原始请求头块
+ */
+function extractCookie(rawInput) {
+  const text = String(rawInput || '').trim();
+  if (!text) throw new AppError(400, '请先粘贴 WPS 登录 Cookie 或整段请求');
+
+  const looksLikeRequest = /curl\s|--header|-H\s|fetch\s*\(|["']?cookie["']?\s*:/i.test(text);
+  if (!looksLikeRequest) return text;
+
+  const collected = [];
+  let match;
+
+  // cURL 的 -b / --cookie
+  const bRe = /(?:^|\s)(?:-b|--cookie)\s+\$?(?:'([^']*)'|"([^"]*)")/g;
+  while ((match = bRe.exec(text))) {
+    const value = unquote(match[1] ?? match[2]);
+    if (value) collected.push(value);
   }
-  return text;
+
+  // cURL 的 -H 'cookie: ...' / --header
+  const hRe = /(?:^|\s)(?:-H|--header)\s+\$?(?:'([^']*)'|"([^"]*)")/g;
+  while ((match = hRe.exec(text))) {
+    const header = unquote(match[1] ?? match[2]);
+    const idx = header.indexOf(':');
+    if (idx > 0 && header.slice(0, idx).trim().toLowerCase() === 'cookie') {
+      collected.push(header.slice(idx + 1).trim());
+    }
+  }
+
+  // fetch / 对象字面量里的 "cookie": "..."
+  if (!collected.length) {
+    const jsonRe = /["']?cookie["']?\s*:\s*"((?:[^"\\]|\\.)*)"/i;
+    if ((match = jsonRe.exec(text))) collected.push(unquote(match[1]));
+  }
+
+  // 原始请求头块
+  if (!collected.length) {
+    for (const line of text.split(/\r?\n/)) {
+      const header = line.match(/^\s*cookie\s*:\s*(.+)$/i);
+      if (header) collected.push(header[1].trim());
+    }
+  }
+
+  if (!collected.length) {
+    throw new AppError(
+      400,
+      '粘贴内容里没有找到 Cookie 请求头。请在“网络”面板右键该请求，选择“复制 → 以 cURL 格式复制”，再整段粘贴。',
+    );
+  }
+  return collected.join('; ');
+}
+
+function normalizeCookie(raw) {
+  let text = extractCookie(raw).replace(/^cookie\s*:\s*/i, '').trim();
+  const pairs = text.split(';').map((s) => s.trim()).filter(Boolean);
+  const joined = pairs.join('; ');
+  if (joined.length > 12000) throw new AppError(400, 'Cookie 过长，请确认粘贴的是请求头里的 Cookie 值');
+  if (!/^[^=;\s]+=/.test(joined)) {
+    throw new AppError(400, '没有识别到合法的 Cookie，应形如 name=value; name2=value2');
+  }
+  return joined;
 }
 
 function withCsrf(cookie) {
