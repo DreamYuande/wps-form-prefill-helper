@@ -295,14 +295,33 @@ function unquote(value) {
 }
 
 /**
- * 支持三种粘贴内容：
+ * 支持四种粘贴内容：
  * 1. 纯 Cookie 值（name=value; ...）
  * 2. Chrome/Edge 的 “复制 → 以 cURL 格式复制” 整段命令
- * 3. fetch/对象字面量或原始请求头块
+ * 3. 开发者工具“应用 / Application → Cookie”表格选中复制出的制表符文本
+ * 4. fetch/对象字面量或原始请求头块
  */
+function extractCookieTable(text) {
+  if (!text.includes('\t')) return '';
+  const pairs = [];
+  for (const line of text.split(/\r?\n/)) {
+    const cols = line.split('\t');
+    if (cols.length < 2) continue;
+    const name = cols[0].trim();
+    const value = cols[1].trim();
+    if (!name || /^name$/i.test(name)) continue;
+    if (!/^[A-Za-z0-9_.-]+$/.test(name)) continue;
+    pairs.push(`${name}=${value}`);
+  }
+  return pairs.length ? pairs.join('; ') : '';
+}
+
 function extractCookie(rawInput) {
   const text = String(rawInput || '').trim();
   if (!text) throw new AppError(400, '请先粘贴 WPS 登录 Cookie 或整段请求');
+
+  const table = extractCookieTable(text);
+  if (table) return table;
 
   const looksLikeRequest = /curl\s|--header|-H\s|fetch\s*\(|["']?cookie["']?\s*:/i.test(text);
   if (!looksLikeRequest) return text;
@@ -803,7 +822,16 @@ async function handleApi(req, res, pathname, method) {
     const body = await readBody(req);
     const cookie = normalizeCookie(body.cookie);
     wpsSessions.set(user.id, { cookie, savedAt: Date.now() });
-    return sendJson(res, 200, { connected: true, preview: maskCookie(cookie), savedAt: Date.now() });
+    const names = new Set(cookie.split(';').map((p) => p.split('=')[0].trim().toLowerCase()));
+    const warning = names.has('wps_sid')
+      ? ''
+      : '保存成功，但没有识别到 wps_sid，可能复制不完整；若解析表单提示登录失效，请用“Copy as cURL”重新获取。';
+    return sendJson(res, 200, {
+      connected: true,
+      preview: maskCookie(cookie),
+      savedAt: Date.now(),
+      warning,
+    });
   }
   if (pathname === '/api/wps/session' && method === 'DELETE') {
     wpsSessions.delete(user.id);

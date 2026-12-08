@@ -214,26 +214,16 @@
       const data = await api('/api/wps/session', { method: 'POST', body: { cookie } });
       setSessionPill(true, data.savedAt);
       $('cookieInput').value = '';
-      toast('会话已保存', 'ok');
+      if (data.warning) {
+        $('sessionPreview').textContent = data.warning;
+        toast(data.warning);
+      } else {
+        toast('会话已保存', 'ok');
+      }
     } catch (err) {
       toast(err.message, 'error');
     } finally {
       setBusy(btn, false);
-    }
-  }
-
-  async function copySnippet() {
-    const text = $('cookieSnippet').textContent.trim();
-    try {
-      await navigator.clipboard.writeText(text);
-      toast('脚本已复制，粘贴到开发者工具 Console 执行', 'ok');
-    } catch (_) {
-      const range = document.createRange();
-      range.selectNodeContents($('cookieSnippet'));
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      toast('已选中脚本，请按 Ctrl/Cmd+C 复制');
     }
   }
 
@@ -680,7 +670,6 @@
 
     $('saveSessionBtn').addEventListener('click', saveSession);
     $('clearSessionBtn').addEventListener('click', clearSession);
-    $('copySnippetBtn').addEventListener('click', copySnippet);
     $('inspectBtn').addEventListener('click', inspectForm);
     $('saveProfileBtn').addEventListener('click', saveProfile);
 

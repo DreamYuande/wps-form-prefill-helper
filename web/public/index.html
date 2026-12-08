@@ -70,7 +70,7 @@
         <div class="session-body">
           <label class="field">
             <span>WPS 登录会话（Cookie 或整段 cURL）</span>
-            <textarea id="cookieInput" rows="4" spellcheck="false" placeholder="粘贴 Cookie 值，或直接粘贴“Copy as cURL”整段命令，会自动提取 Cookie"></textarea>
+            <textarea id="cookieInput" rows="4" spellcheck="false" placeholder="粘贴 Cookie 值、Cookie 表格，或“Copy as cURL”整段命令，会自动提取"></textarea>
           </label>
           <p class="hint" id="sessionPreview"></p>
           <div class="row">
@@ -79,21 +79,21 @@
           </div>
           <details class="details" open>
             <summary>怎么最快拿到 Cookie（两种方法）</summary>
-            <p class="details-title">方法一：复制为 cURL（推荐，最省事）</p>
+            <p class="details-title">方法一：复制为 cURL（推荐）</p>
             <ol>
               <li>在 Chrome / Edge 打开你的 WPS 表单填写页，确认已经登录。</li>
               <li>按 F12 打开开发者工具，切到「网络 / Network」，然后刷新页面。</li>
               <li>在请求列表中右键任意一条发往 <code>f-api.wps.cn</code>（或 <code>f-api.kdocs.cn</code>）的请求。</li>
               <li>选择「复制 / Copy」→「以 cURL 格式复制 / Copy as cURL (bash)」。</li>
-              <li>回到本页，把整段内容原样粘贴到上方输入框，点“保存会话”。不需要自己找 Cookie 那一行。</li>
+              <li>回到本页，把整段内容原样粘贴到上方输入框，点“保存会话”。</li>
             </ol>
-            <p class="details-title">方法二：控制台一行脚本（备用）</p>
-            <p class="hint">在开发者工具的「控制台 / Console」里执行下面这行，会直接复制 Cookie；然后粘贴到上方。</p>
-            <div class="snippet">
-              <code id="cookieSnippet">copy(document.cookie)</code>
-              <button class="btn btn-ghost btn-sm" id="copySnippetBtn" type="button">复制脚本</button>
-            </div>
-            <p class="hint">注意：如果 WPS 的登录 Cookie 标记为 HttpOnly，脚本会拿不到它（通常表现为保存后解析表单提示登录失效）。这时请改用方法一，cURL 一定包含完整 Cookie。</p>
+            <p class="details-title">方法二：从 Cookie 表格复制</p>
+            <ol>
+              <li>开发者工具切到「应用 / Application」→ 左侧「Cookies」→ 点 <code>https://f.wps.cn</code>。</li>
+              <li>点表格任意一行，按 <code>Ctrl/Cmd + A</code> 全选所有 Cookie 行，再按 <code>Ctrl/Cmd + C</code> 复制。</li>
+              <li>粘贴到上方输入框保存即可，表格格式会被自动解析。</li>
+            </ol>
+            <p class="hint">不要使用 <code>document.cookie</code>：WPS 的关键登录 Cookie 带 HttpOnly，浏览器脚本读不到，复制出来会缺项。</p>
             <p class="hint">提示：后端 IP 与你本地不同，WPS 可能触发风控；若读取表单报 401/403，请在原页重新登录后重新获取。</p>
           </details>
         </div>
