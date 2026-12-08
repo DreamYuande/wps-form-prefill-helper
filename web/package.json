@@ -1,0 +1,13 @@
+{
+  "name": "wps-form-grabber",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WPS 表单抢提交助手（账号系统 + 服务端定时提交）",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js"
+  }
+}
